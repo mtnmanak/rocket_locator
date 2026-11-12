@@ -85,7 +85,12 @@ Windows dev note: files created on Windows lack the executable bit — any new s
 
 ## Releases
 
-`git tag v0.NN && git push origin v0.NN` → CI tests, builds, signs, publishes a GitHub Release with asset `rocket-locator-26.apk` (stable name — the website download button depends on it). Signing uses GitHub secrets; the keystore itself lives outside the repo and must never be committed (`.gitignore` covers it). Local release signing needs `keystore.properties` at the repo root (machine-local).
+`git tag v0.NN && git push origin v0.NN` → CI tests, builds, signs, publishes a GitHub Release with asset `rocket-locator-26.apk` (stable name — the website download button depends on it). Signing uses GitHub secrets; the keystore itself lives outside the repo and must never be committed (`.gitignore` covers it). Local release signing: on the desktop, user environment variables
+`SIGNING_STORE_FILE` (a plain `C:/...` path, not the `.properties`-escaped `C\:` form), `SIGNING_STORE_PASSWORD`,
+`SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD` (`app/build.gradle.kts` falls back to them). An agent shell started
+before they were set doesn't see them, so read them per process without printing them. A repo-root `keystore.properties`
+(machine-local, gitignored) is still supported and takes precedence, but is unused since 2026-11-12: a folder move set it
+aside each time. The laptop has no key; its release builds are unsigned.
 
 Website: https://www.mountainmanrockets.com/rocket_locator/ — source of truth is
 `site/deploy/index.html`, currently served from a hand-uploaded WordPress
