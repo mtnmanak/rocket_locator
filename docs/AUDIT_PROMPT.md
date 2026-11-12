@@ -96,7 +96,7 @@ Keep this file current: when a run changes the method (a new slice, a new tool, 
 > Issue, PR body, commit message, CHANGELOG entry or handoff. The handoff cites it as `docs/audit/AUDIT.md <id>`, nothing more.
 >
 > **Gates: run them; never quote earlier results.**
-> - `export JAVA_HOME=/c/Users/Eric/tools/jdk17` (memory `jdk17-location`), or the JDK 17 on this machine; validate with `java -version` first.
+> - `export JAVA_HOME=` the machine profile's `jdk17` in `/c/...` form (memory `jdk17-location`); validate with `java -version` first.
 > - Delete `*/build/test-results` first: a failed Gradle run leaves stale XML that looks like a pass.
 > - Unit tests: `./gradlew :core:test :transport:test --rerun-tasks`. Count tests from the JUnit XML, as unique tests and as
 >   reported (`:transport` runs ×2 variants), and compare with `CLAUDE.md` ("208+").

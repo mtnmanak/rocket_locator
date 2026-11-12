@@ -36,3 +36,8 @@ cdx_download.txt
 # Engineering-audit output: local-only, never tracked (public repo; unfixed findings)
 docs/audit/
 .claude/audit-*/
+
+# Claude memory (D11 autoMemoryDirectory), its merge archive, local settings: never tracked
+.claude/memory/
+.claude/memory-archive/
+.claude/settings.local.json

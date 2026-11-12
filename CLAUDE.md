@@ -41,7 +41,9 @@ suspended only when Eric says in the session not to use Codex and/or agy.
   (unlike MMRSim), so worktrees have them. Keep the shared part of `AGENTS.md` under 24,000 bytes; Gemini doesn't load past it.
 - Pass bulk input as a FILE in the workspace, not pasted into the prompt. Ask for a short reply, with the details written to a
   file. A second, fresh Codex thread verifies anything a Codex `--write` thread wrote before it ships.
-- Codex desktop plugin root: `C:/Users/Eric/.claude/plugins/cache/openai-codex/codex/1.0.6` (Eric's example); on another machine, locate the equivalent (e.g. `~/.claude/plugins/cache/openai-codex/codex/<ver>/`) and verify it and `scripts/codex-companion.mjs` exist before use. After a Codex update, stop the
+- Codex companion script: the machine profile's `tools.codexCompanion` (`~/.machine/machine.json`, hostname checked); if that
+  is null or missing on disk, locate `~/.claude/plugins/cache/openai-codex/codex/<ver>/scripts/codex-companion.mjs` and verify
+  it exists before use. After a Codex update, stop the
   companion broker (`app-server-broker.mjs serve` and its `codex app-server` child): a stale broker rejects new model ids.
 - agy: one call costs ~80k Gemini tokens even for a one-line question, so batch work into fewer, larger calls. It has no write
   grant, so treat it as read-only. Exit 15 means a tool was denied headless: rephrase the brief so it needs no commands.
@@ -63,13 +65,16 @@ Eggfinder RX/LCD and Missile Works T3/RTx: NMEA over HC-06 Bluetooth Classic SPP
 
 ## Build
 
-Requires JDK 17 + Android SDK ~~35~~ platform 37 (write `local.properties` with `sdk.dir=...`; forward slashes).
+Requires JDK 17 + Android SDK ~~35~~ platform 37. Paths come from the machine profile (`~/.machine/machine.json`): export
+`JAVA_HOME` from `jdk17` (agent shells have none); the SDK is `repos.rocket_locator.androidSdk`, and `local.properties`
+(`sdk.dir=...`, forward slashes) is generated from it by `/arrive` (machine-setup `SCHEMA.md` "Materialize"), or by hand.
 
 ```
 ./gradlew :core:test :transport:test :app:testDebugUnitTest   # unit tests (~~208+~~ ~~354+~~ 390+, must stay green)
 ./gradlew :app:assembleDebug           # debug APK
 ```
 CI also runs ktlint 1.8.0 and detekt 1.23.8 via checksum-verified CLIs; `config/detekt/baseline.xml` holds 72 entries covering the 101 pre-existing findings.
+Locally, run the same jars from the profile's `repos.rocket_locator.lintJars` folder with CI's arguments (`.github/workflows/ci.yml`).
 Gradle verifies every downloaded artifact against `gradle/verification-metadata.xml` (SHA-256); after changing a dependency, run
 `./gradlew --no-configuration-cache --write-verification-metadata sha256 build :app:assembleRelease help` **with an empty
 `GRADLE_USER_HOME`** (a warm cache skips parent POMs/BOMs, which then fail on CI) and review the new hashes; AAPT2 is
