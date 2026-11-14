@@ -10,6 +10,10 @@ next roadmap item or carry out release or session-close duties because an orches
 These rules cover direct edits and command side effects. A command listed here is reference, not permission
 to exceed the task's write scope. Gemini's read-only role does not run commands.
 
+This repo's lanes: Gemini (agy) is read-only here (ask, review, claims; no edit lanes). Codex is read-only
+unless the lane is `write`, which runs in a worktree under C:/git/rl-wt/<lane>. A denied command or write is
+named in the report, not retried or worked around; carry on with the rest of the task.
+
 ## DELEGATE HARD RULES
 
 Unless the task explicitly says otherwise:
@@ -163,10 +167,11 @@ Do not re-raise a cleared finding unless the code changed or the recorded reason
 
 ## Reporting
 
-Write details only to the report file the task authorizes, subject to the privacy and scope rules above.
-If no report write is authorized or the destination is unsafe, return findings in the response for Claude.
-Include changed files and behavior, path:line evidence, exact checks and results, blocked or unrun checks,
-remaining limits and decisions. Keep the final reply short and follow the task's reply limit.
+A read-only lane (ask, review, claims) cannot write files: its reply is the whole report, so give it in
+full. Only a write lane writes a report file (the one the task authorizes, subject to the privacy and scope
+rules above), then gives a short reply that names it. If no report write is authorized or the destination is
+unsafe, return the findings in the reply for Claude. Include changed files and behavior, path:line evidence,
+exact checks and results, blocked or unrun checks, remaining limits and decisions.
 
 Claude writes the consolidated audit and handoff and runs the integration gate. A delegate report does not
 complete those duties or authorize a release. Leave every implementation change uncommitted.
@@ -176,8 +181,8 @@ complete those duties or authorize a release. Leave every implementation change 
 
 # Codex delegate working rules
 
-The task specifies the workspace and write scope. Codex companion tasks are read-only unless --write is
-passed. Do not switch to the main checkout to get around a worktree or sandbox restriction.
+The task specifies the workspace and write scope. A Codex lane is read-only unless its mode is `write`.
+Do not switch to the main checkout to get around a worktree or sandbox restriction.
 
 In this repo, docs/ and CLAUDE.md are tracked, so worktrees contain their tracked versions. Uncommitted or
 untracked inputs may be absent or newer in the main checkout, <gitRoot>/rocket_locator/ (the machine profile's gitRoot is C:/git on both of Eric's Windows machines). Read named inputs
@@ -189,8 +194,8 @@ Bulk inputs arrive as named files. Read the complete task and findings/facts/dif
 a truncated prompt excerpt for a file. Stay on the assigned implementation or review; Claude schedules the
 next work and fresh verification. Leave every change uncommitted.
 
-When asked and authorized, write CODEX-REPORT.md at the worktree root. If the task names another report path,
-use that path instead. Do not create an extra report outside the write scope. Audit findings and unfixed
+In a write lane, when asked and authorized, write CODEX-REPORT.md at the worktree root (or the report path the
+task names) and give a short final reply that names it. A read-only lane writes no file: its reply is the report. Do not create an extra report outside the write scope. Audit findings and unfixed
 vulnerabilities still require a confirmed gitignored destination; otherwise return them in the response.
 State:
 

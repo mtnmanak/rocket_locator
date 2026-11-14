@@ -25,33 +25,33 @@ Android app (Kotlin, Jetpack Compose) that receives NMEA GPS telemetry from mode
 - **NMEA parsing never throws** on any input; a no-fix sentence never moves the rocket position; the map/UI must degrade gracefully — a data problem must never crash a recovery in the field.
 - The repository's DISCONNECTED connection state is terminal-only; retry backoff reads as CONNECTING. `TrackingService` relies on this.
 
-## Delegation — standing rule (Eric, 2026-10-28)
+## Delegates (agy and Codex)
 
-Use **Codex `gpt-6.1-sol`** and **agy `gemini-4-argon-high`** wherever they can do the work, to save Claude tokens. The rule is
-suspended only when Eric says in the session not to use Codex and/or agy.
+The standard is `C:\Dropbox\machine-setup\delegates\README.md` (commands, models, modes, exit codes, traps); this
+block only adds what is particular to this repo. Use Codex and agy wherever they can do the work, to save Claude
+tokens (Eric, 2026-10-28; suspended only when he says so in the session); Claude keeps the judgement and runs every gate itself.
 
-- Codex: `node <codex plugin>/scripts/codex-companion.mjs task --fresh --model gpt-6.1-sol --effort high "<brief>"`.
-  It is read-only unless `--write` is passed. `task --help` starts a real task, so don't call it.
-- agy: `agy-delegate --model gemini-4-argon-high --dir <repo> --timeout 20m "<brief>"`. Never pass `--yolo`.
-- Hand them bulk reads, finding, drafting tests and scripts, docs checks and claim checks. Claude keeps the judgement: it writes
-  the briefs, adjudicates disagreements, and runs every gate itself (never trust a lane's self-reported pass). Claude takes
-  their digests and doesn't re-read the files they've already handled.
-- **Delegates read `AGENTS.md`, not this file** (agy also reads `GEMINI.md`). Both hold the delegate rules: the hard rules, the
-  invariants, the gates and the report format. Name any CLAUDE.md section a task needs in its brief. Both are tracked
-  (unlike MMRSim), so worktrees have them. Keep the shared part of `AGENTS.md` under 24,000 bytes; Gemini doesn't load past it.
-- Pass bulk input as a FILE in the workspace, not pasted into the prompt. Ask for a short reply, with the details written to a
-  file. A second, fresh Codex thread verifies anything a Codex `--write` thread wrote before it ships.
-- Codex companion script: the machine profile's `tools.codexCompanion` (`~/.machine/machine.json`, hostname checked); if that
-  is null or missing on disk, locate `~/.claude/plugins/cache/openai-codex/codex/<ver>/scripts/codex-companion.mjs` and verify
-  it exists before use. After a Codex update, stop the
-  companion broker (`app-server-broker.mjs serve` and its `codex app-server` child): a stale broker rejects new model ids.
-- agy: one call costs ~80k Gemini tokens even for a one-line question, so batch work into fewer, larger calls. It has no write
-  grant, so treat it as read-only. Exit 15 means a tool was denied headless: rephrase the brief so it needs no commands.
-  Don't add `--yolo`. Exit codes 10/11/12 are quota, auth and timeout.
-- Usage limits: Codex prints *"You've hit your usage limit"* / `Turn failed`, and a job cut off that way writes no report.
-  Recover its findings from `~/.codex/sessions/<yyyy>/<mm>/<dd>/rollout-*`. Then follow the fallback order (retry once, the other lane,
-  then Claude) without asking Eric.
-- `docs/AUDIT_PROMPT.md` applies this rule to the full engineering audit.
+- Codex: `node C:\Dropbox\machine-setup\delegates\codex-run.mjs <ask|review|claims|write> --cwd <dir> --out <result.json> --prompt-file <brief>`
+  (gpt-6.1-sol, high, Standard tier; read-only unless `write`; `--schema` for verdict lanes).
+- agy: `node C:\Dropbox\machine-setup\delegates\agy-run.mjs <ask|review|claims|edit> --cwd <dir> --out <result.json> --prompt-file <brief>`
+  (Gemini 4 Carbon High; the routine second reviewer on every review and claim check).
+- This repo: agy agent `reviewer` (the default for ask/review/claims; no --agent); agy edit lanes: no (Eric, 2026-11-13);
+  Codex write lanes: in worktrees under `C:\git\rl-wt\<lane>`; at most 2 agy lanes at once, and none during a Gradle build;
+  never two Gradle builds at once (Claude's gates included).
+- Worktrees: AGENTS.md and GEMINI.md are tracked, so a worktree has them; pass uncommitted inputs with `--input`. Gradle
+  there needs its own gitignored `local.properties` (`sdk.dir=` the profile's `repos.rocket_locator.androidSdk`, forward
+  slashes; never a signing file): write it, then re-run `delegate-settings.mjs --apply` with Eric's OK, or agy refuses
+  the worktree (exit 4). Claude runs the Gradle gates there; remove the worktree with Eric's OK.
+- agy never reads or writes the paths in `.claude/agy-denies.json` (`local.properties`, `keystore.properties`, `.env`,
+  `.env.local`). Signing values come from the `SIGNING_*` user environment variables; no delegate is ever asked to read them.
+- A read-only lane (ask, review, claims) cannot write files: its reply is the whole report; only a write/edit lane
+  gives a short reply and names its report file. Never ask a finder for a short reply.
+- Delegates never commit, push or deploy, and never hand work on; a write is verified by a second, fresh thread;
+  after a Codex write check non-ASCII text and line endings; bulk input goes as files.
+- **Delegates read `AGENTS.md`, not this file** (agy also reads `GEMINI.md`): the hard rules, invariants, gates and report
+  format. Name any CLAUDE.md section a task needs in its brief. Keep AGENTS.md's shared part (before the CODEX-ONLY marker)
+  ≤ 23,500 bytes and GEMINI.md ≤ 24,000 bytes; Gemini doesn't load past 24,000.
+- `docs/AUDIT_PROMPT.md` applies this block to the full engineering audit.
 
 ## Modules
 

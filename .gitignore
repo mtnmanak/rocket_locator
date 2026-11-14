@@ -41,3 +41,6 @@ docs/audit/
 .claude/memory/
 .claude/memory-archive/
 .claude/settings.local.json
+
+# agy (Gemini) staging for --input files from outside the checkout (delegates standard)
+.gemini-inputs/

@@ -103,7 +103,11 @@ Keep this file current: when a run changes the method (a new slice, a new tool, 
 > - `./gradlew :app:assembleDebug`
 > - `./gradlew :app:assembleRelease`: R8 minify and shrink run only here. An unsigned build is fine without `keystore.properties`;
 >   say which you got.
-> - `./gradlew lint`: record the counts by severity and id from `*/build/reports/lint-results-*.xml`, and list every `@SuppressLint`.
+> - **Lint, exactly as CI runs it** (`.github/workflows/ci.yml`), at CI's ceiling: Android lint (`./gradlew lint`; CI reaches it
+>   through `./gradlew build`, with `abortOnError = true`), then ktlint and detekt from the profile's
+>   `repos.rocket_locator.lintJars` with CI's versions and arguments. Record counts by tool, severity and rule id (Android lint
+>   from `*/build/reports/lint-results-*.xml`) and every finding with file:line; a lint error, a ktlint violation or a detekt
+>   finding outside `config/detekt/baseline.xml` is a red gate. Slice 6's lint lens reads this run.
 > - `./gradlew :app:dependencies --configuration releaseRuntimeClasspath`: save the tree, then diff it against the previous run.
 > - `./gradlew --warning-mode all help`: count deprecations that will break on the next Gradle or AGP major.
 > - GitHub:
@@ -127,19 +131,25 @@ Keep this file current: when a run changes the method (a new slice, a new tool, 
 >
 > **Delegation saves Claude tokens: use Codex and agy wherever they can do the work.** This is the standing rule for every run.
 > It's suspended only when Eric says in the session not to use Codex and/or agy; then that lane's work moves to Claude
-> subagents, and § Method says so. The two lanes and their exact invocations:
-> - **Codex `gpt-6.1-sol`:**
->   `node <codex plugin>/scripts/codex-companion.mjs task --fresh --model gpt-6.1-sol --effort high "<brief>"`.
->   It is read-only unless `--write` is passed; pass `--write` only for the write tasks named below. Don't call `task --help`:
->   it starts a real task.
-> - **agy `gemini-4-argon-high`:**
->   `agy-delegate --model gemini-4-argon-high --dir <repo> --timeout 20m "<brief>"`.
->   It is read-only; every prompt says "do not run commands". Never pass `--yolo`. Use `--digest` when only a summary is needed.
+> subagents, and § Method says so. The standard is `C:\Dropbox\machine-setup\delegates\README.md` (commands, models, modes,
+> exit codes, caps); `CLAUDE.md` § Delegates adds this repo's lanes. Every call goes through the wrappers:
+> - **Codex `gpt-6.1-sol`, effort high, Standard tier:**
+>   `node C:\Dropbox\machine-setup\delegates\codex-run.mjs <ask|review|claims|write> --cwd <dir> --out <result.json> --prompt-file <brief>`.
+>   Read-only unless the mode is `write`, used only for the write tasks named below, in a worktree under `C:\git\rl-wt\<lane>`.
+>   `--fast` (2.5× quota) only for ONE job Eric is waiting on; never for finder or verifier fan-out; § Method names each use.
+> - **agy, Gemini 4 Carbon High** (quota fallbacks are automatic):
+>   `node C:\Dropbox\machine-setup\delegates\agy-run.mjs <ask|review|claims> --cwd <dir> --out <result.json> --prompt-file <brief>`.
+>   Read-only here (the `reviewer` agent; no edit lanes); name every file it must read. Run `agy-run.mjs usage` before the fan-out.
+> - Verdict lanes (verifiers, the claim check) pass `--schema` (the kit's `schemas\verdict.schema.json` or
+>   `claims.schema.json`) and read `structured`. **A read-only finder or verifier cannot write files: its reply is its whole
+>   report** (no report file, no short-reply or line-limit rule); the runner saves `final_text` (or `structured`) into the
+>   working folder itself. Only a `write` lane gives a short reply naming its report file.
 >
 > Default to one of these two models for every bulk job:
 > - finding (all slices and rounds)
 > - LOW/INFO verification, and the second lens on every HIGH/MED
-> - drafting the fuzz harness and repro tests (Codex `--write`, confined to `.claude/audit-<today>/`)
+> - drafting the fuzz harness and repro tests (Codex `write` in a worktree; Claude copies the drafts into `.claude/audit-<today>/`
+>   and runs them; nothing lands under `src/` unless it becomes a finding's fix)
 > - first drafts of the working-folder scripts
 > - docs checking and docs writes
 > - the claim check and the fix-verify pass
@@ -153,13 +163,15 @@ Keep this file current: when a run changes the method (a new slice, a new tool, 
 > - writing the report and handoff
 >
 > **Claude never re-reads files a lane has already digested.** It reads only the cited lines it has to judge. A lane that fails
-> (quota, auth, timeout; agy exit codes 10/11/12; exit 15 means a tool was denied headless, so fix the brief, never add `--yolo`) is retried once. If the retry also fails, the work moves to the other lane, and
-> to a Claude subagent only if both lanes are down; § Method records the substitution. Lanes can run in parallel: up to 4 Codex
-> plus 2 agy at once, and never alongside a Gradle build.
+> (wrapper exit 2 not ok, 3 timeout, 10 quota; never add `--yolo`) is retried once. If the retry also fails, the work moves to
+> the other lane, and to a Claude subagent only if both lanes are down; § Method records the substitution. Exit 4 is a usage
+> error, a refused workspace or a capacity cap: fix the call, or check `node C:\Dropbox\machine-setup\delegates\jobs.mjs`, wait
+> and retry; never raise the caps. Lanes can run in parallel: up to 4 Codex plus 2 agy at once, and never alongside a Gradle
+> build.
 >
 > Finder lanes:
 > - **Codex `gpt-6.1-sol`** is the first finder for every slice.
-> - **agy `gemini-4-argon-high`** is the second finder for every slice.
+> - **agy Gemini 4 Carbon High** is the second finder for every slice.
 > - A **second Codex round** for slices 1–4 is told what round one found and cleared, and hunts for what it missed
 >   (`ROUND2.md`).
 >
@@ -323,14 +335,22 @@ Keep this file current: when a run changes the method (a new slice, a new tool, 
 >      - `SECURITY.md` or private vulnerability reporting enabled: the repo is public with Issues on by design, so is there a
 >        non-public route for a security report?
 >    - **Tooling delta:**
->      - ktlint and detekt were planned in Phase 0 and are absent
->      - Android Lint: no `lint.xml`, no baseline, `abortOnError` defaults, `warningsAsErrors`
+>      - **Lint lens** (standing; uses the gate's lint run):
+>        - coverage: every source tree, test tree, build script (`*.kts`), script folder and config file the repo ships is
+>          inside some linter's scope (ktlint's globs, detekt's `--input`, the modules Android lint reaches); nothing is
+>          excluded without a stated reason
+>        - suppressions: every `@Suppress`, `@SuppressLint`, ktlint disable and `lint.xml`/baseline entry has a reason; unused
+>          suppressions are findings; no blanket file-level disables; re-count `config/detekt/baseline.xml` against `CLAUDE.md`
+>          and say whether it shrank
+>        - local vs CI: the commands, versions, checksums and configs (`.editorconfig`, `config/detekt/detekt.yml`, the Gradle
+>          `lint {}` blocks) are the same locally and on CI; `warningsAsErrors` and the Android lint baseline state as measured
+>        - a file type with no linter (workflow YAML, Markdown, shell) is a finding that proposes one; don't add it in the audit
+>        - lint findings are verified and closed like any other finding (two lenses; sweep sibling files for the same pattern)
 >      - Kotlin `allWarningsAsErrors`; explicit API mode for `:core`
 >      - no coverage tool: run Kover or JaCoCo once (or say why not) and list modules by line coverage, not by sibling-file
 >        presence
 >      - **`:app` has zero unit tests**: name the logic in `TelemetryRepository` and the ViewModels that is testable on the JVM
 >        today, and what would need Robolectric or instrumentation
->      - give a concrete minimal lint and format setup as a DELTA, with counts measured by running it
 >      - check `.gitattributes`/CRLF on scripts, `gradlew` executable bit (`git ls-files -s gradlew`), and any new shell script
 >        (CLAUDE.md Windows note)
 > 7. **Docs continuity:** each check below, with its file:line.
@@ -353,7 +373,7 @@ Keep this file current: when a run changes the method (a new slice, a new tool, 
 >    - `git worktree list --porcelain`, plus `git worktree prune --dry-run`
 >    - local and remote branches with merged status (`git branch -a --merged main`; `brand-v1` was "safe to delete" per the
 >      27 Oct handoff)
->    - `.claude/` working folders and Codex/agy staging (`.agy/`, `.gemini-inputs/`)
+>    - `.claude/` working folders, Codex/agy staging (`.agy/`, `.gemini-inputs/`) and write-lane worktrees in `C:\git\rl-wt\`
 >    - Gradle debris (`build/`, `.kotlin/`, `.gradle/`) with sizes
 >    - any sibling worktree root
 >
@@ -389,21 +409,21 @@ Keep this file current: when a run changes the method (a new slice, a new tool, 
 > - Merge candidates by file and line (±8) across finders and rounds, keeping both wordings.
 > - Every HIGH, MED, security, privacy or field-safety candidate gets two independent lenses, both defaulting to REFUTED:
 >   - a **Claude** guards-and-callers lens (including which thread or dispatcher runs it), reading only the cited code paths
->   - a **Codex `gpt-6.1-sol`** reproduce-from-source lens in a fresh thread, which must not be the finder's own thread
+>   - a **Codex `gpt-6.1-sol`** reproduce-from-source lens in a fresh thread (`--schema`), not the finder's own thread
 >
->   **Where a JVM test can reproduce it, Codex drafts the test** (`--write`, in the working folder) and **Claude runs it**. A
+>   **Where a JVM test can reproduce it, Codex drafts the test** (`write`, in an `rl-wt` worktree) and **Claude runs it**. A
 >   passing reproduction is the verdict.
 > - Every carried previous row gets a regression lens: did the fix land on every path the row named?
-> - Every LOW/INFO candidate gets two lenses in fresh threads: Codex `gpt-6.1-sol` (reproduce), then agy
->   `gemini-4-argon-high` (guards). The first verdict is shown to the second so it can disagree. The verifier sets the severity;
+> - Every LOW/INFO candidate gets two lenses in fresh threads, both `--schema`: Codex `gpt-6.1-sol` (reproduce), then agy
+>   Carbon High (guards). The first verdict is shown to the second so it can disagree. The verifier sets the severity;
 >   the finder's severity is only a claim.
 > - When a claim is about time, size, rate or memory, measure it (time the loop, count the allocations, run the fuzz) rather
 >   than reason about it.
 > - Bluetooth and OS-lifecycle claims that no JVM test can reproduce are marked **UNVERIFIED-ON-DEVICE** with the exact device
 >   step that would settle them. They go on the bench or device checklist, not in the findings as fact.
 > - A contested row (the lenses disagree) is adjudicated by the orchestrator in writing, reading the code.
-> - Docs findings get one checker per five (Codex `gpt-6.1-sol`, falling back to agy `gemini-4-argon-high`), told to refute by
->   re-measuring counts and re-reading the cited lines.
+> - Docs findings get one checker per five (Codex `gpt-6.1-sol`, falling back to agy Carbon High, whose REFUTED verdicts
+>   Claude must confirm), told to refute by re-measuring counts and re-reading the cited lines.
 >
 > **Deliberate decisions: not findings unless the code contradicts the stated reason.** Re-verify cheaply; re-raise only if the
 > code changed or the reason no longer holds. Also read § Cleared in the previous audit. Standing ones:
@@ -460,12 +480,12 @@ Keep this file current: when a run changes the method (a new slice, a new tool, 
 > - Write `docs/handoff-<date>.md` that supersedes the previous one. It carries forward that handoff's still-open items, adds the
 >   order of attack as rows that cite `docs/audit/AUDIT.md <id>` (no security detail in the tracked file), and adds the worktree
 >   approval row.
-> - Apply the verified docs findings: two Codex `gpt-6.1-sol --write` tasks on disjoint files, then a fresh Codex thread checks
+> - Apply the verified docs findings: two Codex `write` lanes on disjoint files (an `rl-wt` worktree each), then a fresh Codex thread checks
 >   them against the pre-edit copies and the finding list. Claude reviews the diff, not the files.
 > - Re-baseline `CLAUDE.md`'s counts (the test count) only if they're measured this run.
 > - Don't touch `CHANGELOG.md`; it records shipped fixes, not findings.
-> - Then **claim-check the written report and the handoff with a fresh Codex `gpt-6.1-sol` thread**: every number, id, date, sha
->   and who-did-what (`CLAIM-CHECK.md`). Apply the must-fix list, and have a fresh agy `gemini-4-argon-high` thread verify the
+> - Then **claim-check the written report and the handoff with a fresh Codex `gpt-6.1-sol` thread** (`claims --schema`): every number, id, date,
+>   sha and who-did-what (`CLAIM-CHECK.md`). Apply the must-fix list, and have a fresh agy Carbon High thread verify the
 >   fixes.
 > - Commit only the tracked docs edits and the `.gitignore` line, on a branch, and say what was committed. Don't push or open a
 >   PR unless Eric asks.
@@ -485,5 +505,6 @@ Keep this file current: when a run changes the method (a new slice, a new tool, 
 - **Standing rules the prompt relies on:** `CLAUDE.md` (hard rules, build, releases, website status); `docs/build-plan.md`
   (locked decisions, design principles); `docs/feedback-tracker.md`; memory `jdk17-location` and
   `phone-install-release-signed`.
-- **Delegation:** Codex `gpt-6.1-sol` and agy `gemini-4-argon-high` do the bulk work unless Eric says otherwise in the session
+- **Delegation:** Codex `gpt-6.1-sol` and agy (Gemini 4 Carbon High) do the bulk work, through the wrappers in
+  `C:\Dropbox\machine-setup\delegates\README.md`, unless Eric says otherwise in the session
   (§ Method, "Delegation saves Claude tokens").
