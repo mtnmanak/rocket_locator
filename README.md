@@ -39,7 +39,7 @@ Distributed as a direct APK download (sideload) via GitHub Releases, and via F-D
 
 ## Building
 
-Requires JDK 17 and the Android SDK (platform 35).
+Requires JDK 17 and the Android SDK (platform ~~35~~ 37).
 
 ```
 ./gradlew :core:test        # domain unit tests (no Android SDK needed)

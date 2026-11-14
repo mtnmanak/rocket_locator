@@ -19,8 +19,8 @@ named in the report, not retried or worked around; carry on with the rest of the
 Unless the task explicitly says otherwise:
 
 - Never commit, stage, push, tag, create releases, PRs or issues, or change git configuration or remotes.
-- Never edit CLAUDE.md, CHANGELOG.md, or version fields: app/build.gradle.kts versionCode/versionName and
-  app/src/main/res/values/strings.xml footer_version.
+- Never edit CLAUDE.md, CHANGELOG.md, or version fields: app/build.gradle.kts versionCode/versionName and its
+  resValue footer_version (generated from versionName; never re-add footer_version to strings.xml).
 - Never read, create, print or move keystores, keystore.properties, local.properties secrets, or signing
   configuration values. Do not expose secrets through commands, logs or reports.
 - Keep the clean-room GPL-3.0 boundary. Never copy code from fantasiiio/RocketLocator or
