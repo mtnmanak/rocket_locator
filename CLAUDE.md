@@ -48,6 +48,8 @@ tokens (Eric, 2026-10-28; suspended only when he says so in the session); Claude
   gives a short reply and names its report file. Never ask a finder for a short reply.
 - Delegates never commit, push or deploy, and never hand work on; a write is verified by a second, fresh thread;
   after a Codex write check non-ASCII text and line endings; bulk input goes as files.
+- Exit 11 = this CLI version failed validation on this machine: fall back (the other delegate, then Claude; a retry
+  helps only after Eric clears it); tell Eric once, by phone push when the session can.
 - **Delegates read `AGENTS.md`, not this file** (agy also reads `GEMINI.md`): the hard rules, invariants, gates and report
   format. Name any CLAUDE.md section a task needs in its brief. Keep AGENTS.md's shared part (before the CODEX-ONLY marker)
   ≤ 23,500 bytes and GEMINI.md ≤ 24,000 bytes; Gemini doesn't load past 24,000.
