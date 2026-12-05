@@ -32,9 +32,9 @@ block only adds what is particular to this repo. Use Codex and agy wherever they
 tokens (Eric, 2026-10-28; suspended only when he says so in the session); Claude keeps the judgement and runs every gate itself.
 
 - Codex: `node C:\Dropbox\machine-setup\delegates\codex-run.mjs <ask|review|claims|write> --cwd <dir> --out <result.json> --prompt-file <brief>`
-  (gpt-6.1-sol, high, Standard tier; read-only unless `write`; `--schema` for verdict lanes).
+  (the kit's default model and effort, Standard tier; read-only unless `write`; `--schema` for verdict lanes).
 - agy: `node C:\Dropbox\machine-setup\delegates\agy-run.mjs <ask|review|claims|edit> --cwd <dir> --out <result.json> --prompt-file <brief>`
-  (Gemini 4 Carbon High; the routine second reviewer on every review and claim check).
+  (the kit's default model, quota fallbacks automatic; the routine second reviewer on every review and claim check).
 - This repo: agy agent `reviewer` (the default for ask/review/claims; no --agent); agy edit lanes: no (Eric, 2026-11-13);
   Codex write lanes: in worktrees under `C:\git\rl-wt\<lane>`; at most 2 agy lanes at once, and none during a Gradle build;
   never two Gradle builds at once (Claude's gates included).

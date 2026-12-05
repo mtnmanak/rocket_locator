@@ -133,12 +133,14 @@ Keep this file current: when a run changes the method (a new slice, a new tool, 
 > **Delegation saves Claude tokens: use Codex and agy wherever they can do the work.** This is the standing rule for every run.
 > It's suspended only when Eric says in the session not to use Codex and/or agy; then that lane's work moves to Claude
 > subagents, and § Method says so. The standard is `C:\Dropbox\machine-setup\delegates\README.md` (commands, models, modes,
-> exit codes, caps); `CLAUDE.md` § Delegates adds this repo's lanes. Every call goes through the wrappers:
-> - **Codex `gpt-6.1-sol`, effort high, Standard tier:**
+> exit codes, caps); `CLAUDE.md` § Delegates adds this repo's lanes. **This prompt names no model id on purpose:** every lane
+> runs the kit's current default model (pass no `--model`), so the prompt doesn't go stale when the defaults change; the
+> report records the ids actually used. Every call goes through the wrappers:
+> - **Codex** (the kit's default model, effort high, Standard tier):
 >   `node C:\Dropbox\machine-setup\delegates\codex-run.mjs <ask|review|claims|write> --cwd <dir> --out <result.json> --prompt-file <brief>`.
 >   Read-only unless the mode is `write`, used only for the write tasks named below, in a worktree under `C:\git\rl-wt\<lane>`.
 >   `--fast` (2.5× quota) only for ONE job Eric is waiting on; never for finder or verifier fan-out; § Method names each use.
-> - **agy, Gemini 4 Carbon High** (quota fallbacks are automatic):
+> - **agy** (the kit's default model; quota fallbacks are automatic):
 >   `node C:\Dropbox\machine-setup\delegates\agy-run.mjs <ask|review|claims> --cwd <dir> --out <result.json> --prompt-file <brief>`.
 >   Read-only here (the `reviewer` agent; no edit lanes); name every file it must read. Run `agy-run.mjs usage` before the fan-out.
 > - Verdict lanes (verifiers, the claim check) pass `--schema` (the kit's `schemas\verdict.schema.json` or
@@ -171,14 +173,14 @@ Keep this file current: when a run changes the method (a new slice, a new tool, 
 > build.
 >
 > Finder lanes:
-> - **Codex `gpt-6.1-sol`** is the first finder for every slice.
-> - **agy Gemini 4 Carbon High** is the second finder for every slice.
+> - **Codex** is the first finder for every slice.
+> - **agy** is the second finder for every slice.
 > - A **second Codex round** for slices 1–4 is told what round one found and cleared, and hunts for what it missed
 >   (`ROUND2.md`).
 >
-> Record the model ids actually used. If a model id has been retired, use the nearest successor and say so; never silently fall
-> back to a default tier. Bulk input goes to agents as files in the workspace, never pasted. Each finder reads its
-> files fully and traces callers, threads and guards before reporting. It reports in `COMMON.md`'s format, ranked and
+> Record the model ids actually used (each result JSON's `model_used`, `models_tried` and `fallback`). If a model id has been
+> retired, use the nearest successor and say so; never silently fall back to a lower tier. Bulk input goes to agents as files
+> in the workspace, never pasted. Each finder reads its files fully and traces callers, threads and guards before reporting. It reports in `COMMON.md`'s format, ranked and
 > findings-only: `severity | file:line | issue | why it matters (concrete input or sequence → wrong output) | fix`. After the
 > findings come "Checked and clean" with citations, then "Uncertain", then the status of every previous-audit row in its slice.
 >
@@ -411,20 +413,20 @@ Keep this file current: when a run changes the method (a new slice, a new tool, 
 > - Merge candidates by file and line (±8) across finders and rounds, keeping both wordings.
 > - Every HIGH, MED, security, privacy or field-safety candidate gets two independent lenses, both defaulting to REFUTED:
 >   - a **Claude** guards-and-callers lens (including which thread or dispatcher runs it), reading only the cited code paths
->   - a **Codex `gpt-6.1-sol`** reproduce-from-source lens in a fresh thread (`--schema`), not the finder's own thread
+>   - a **Codex** reproduce-from-source lens in a fresh thread (`--schema`), not the finder's own thread
 >
 >   **Where a JVM test can reproduce it, Codex drafts the test** (`write`, in an `rl-wt` worktree) and **Claude runs it**. A
 >   passing reproduction is the verdict.
 > - Every carried previous row gets a regression lens: did the fix land on every path the row named?
-> - Every LOW/INFO candidate gets two lenses in fresh threads, both `--schema`: Codex `gpt-6.1-sol` (reproduce), then agy
->   Carbon High (guards). The first verdict is shown to the second so it can disagree. The verifier sets the severity;
->   the finder's severity is only a claim.
+> - Every LOW/INFO candidate gets two lenses in fresh threads, both `--schema`: Codex (reproduce), then agy (guards). The
+>   first verdict is shown to the second so it can disagree. The verifier sets the severity; the finder's severity is only a
+>   claim.
 > - When a claim is about time, size, rate or memory, measure it (time the loop, count the allocations, run the fuzz) rather
 >   than reason about it.
 > - Bluetooth and OS-lifecycle claims that no JVM test can reproduce are marked **UNVERIFIED-ON-DEVICE** with the exact device
 >   step that would settle them. They go on the bench or device checklist, not in the findings as fact.
 > - A contested row (the lenses disagree) is adjudicated by the orchestrator in writing, reading the code.
-> - Docs findings get one checker per five (Codex `gpt-6.1-sol`, falling back to agy Carbon High, whose REFUTED verdicts
+> - Docs findings get one checker per five (Codex, falling back to agy, whose REFUTED verdicts
 >   Claude must confirm), told to refute by re-measuring counts and re-reading the cited lines.
 >
 > **Deliberate decisions: not findings unless the code contradicts the stated reason.** Re-verify cheaply; re-raise only if the
@@ -486,8 +488,8 @@ Keep this file current: when a run changes the method (a new slice, a new tool, 
 >   them against the pre-edit copies and the finding list. Claude reviews the diff, not the files.
 > - Re-baseline `CLAUDE.md`'s counts (the test count) only if they're measured this run.
 > - Don't touch `CHANGELOG.md`; it records shipped fixes, not findings.
-> - Then **claim-check the written report and the handoff with a fresh Codex `gpt-6.1-sol` thread** (`claims --schema`): every number, id, date,
->   sha and who-did-what (`CLAIM-CHECK.md`). Apply the must-fix list, and have a fresh agy Carbon High thread verify the
+> - Then **claim-check the written report and the handoff with a fresh Codex thread** (`claims --schema`): every number, id, date,
+>   sha and who-did-what (`CLAIM-CHECK.md`). Apply the must-fix list, and have a fresh agy thread verify the
 >   fixes.
 > - Commit only the tracked docs edits and the `.gitignore` line, on a branch, and say what was committed. Don't push or open a
 >   PR unless Eric asks.
@@ -507,6 +509,6 @@ Keep this file current: when a run changes the method (a new slice, a new tool, 
 - **Standing rules the prompt relies on:** `CLAUDE.md` (hard rules, build, releases, website status); `docs/build-plan.md`
   (locked decisions, design principles); `docs/feedback-tracker.md`; memory `jdk17-location` and
   `phone-install-release-signed`.
-- **Delegation:** Codex `gpt-6.1-sol` and agy (Gemini 4 Carbon High) do the bulk work, through the wrappers in
-  `C:\Dropbox\machine-setup\delegates\README.md`, unless Eric says otherwise in the session
+- **Delegation:** Codex and agy, at the kit's default models, do the bulk work, through the wrappers in
+  `C:\Dropbox\machine-setup\delegates\README.md` (which names the current models), unless Eric says otherwise in the session
   (§ Method, "Delegation saves Claude tokens").
