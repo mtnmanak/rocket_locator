@@ -1,5 +1,6 @@
 # Gradle
 .gradle/
+.kotlin/
 build/
 !gradle/wrapper/gradle-wrapper.jar
 
@@ -18,6 +19,8 @@ Thumbs.db
 # Signing — release keystores must NEVER be committed
 *.keystore
 *.jks
+*.p12
+*.pfx
 keystore.properties
 
 # Logs / captures
@@ -29,3 +32,15 @@ appicon.png
 eggfaq.html
 rl_field2.html
 cdx_download.txt
+
+# Engineering-audit output: local-only, never tracked (public repo; unfixed findings)
+docs/audit/
+.claude/audit-*/
+
+# Claude memory (D11 autoMemoryDirectory), its merge archive, local settings: never tracked
+.claude/memory/
+.claude/memory-archive/
+.claude/settings.local.json
+
+# agy (Gemini) staging for --input files from outside the checkout (delegates standard)
+.gemini-inputs/
